@@ -283,7 +283,7 @@ var D = window.FRDATA;
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem("bkwhfr."+k)||"";localStorage.setItem("bkwhfr."+k,v);}catch(e){return "";}}
-var state={brand:"bk",section:"workflow",sub:"parts",email:"ack",ent:null,step:0,stage:0,pane:"in",seen:{},pDev:"",pLoc:""};
+var state={brand:"bk",section:"workflow",sub:"parts",email:"ack",ent:null,step:0,stage:0,pane:"in",seen:{},pDev:"",pLoc:"",maxStage:0};
 function val(k){var e=$("f_"+k);return e?e.value.trim():"";}
 
 /* ===== 2. CONFIG (UI groupings; field requirements live in FRDATA.form) ===== */
@@ -559,7 +559,8 @@ function placeFields(){
 }
 function applyVisibility(){
   ALLKEYS.forEach(function(k){var f=FIELD[k]; var hide=(f.only&&f.only!==state.brand)||hiddenDev(k); fldEl[k].classList.toggle("hide",!!hide);
-    fldEl[k].classList.toggle("miss",!!(f.req&&!val(k)&&!hide&&!f.ro));});
+    var em=state.section==="emails", miss=f.req&&!val(k)&&!hide&&!f.ro&&(em?EMAIL_NEED[state.email].indexOf(k)>-1:keyStage(k)<state.maxStage);
+    fldEl[k].classList.toggle("miss",!!miss);});
 }
 
 /* ===== 5. STATE ACTIONS ===== */
@@ -802,6 +803,7 @@ function renderCase(){
 }
 function renderAll(){
   var fa=document.activeElement, sig=fa&&fa.getAttribute&&fa.getAttribute("data-sig");
+  if(state.section==="workorder")state.maxStage=Math.max(state.maxStage,state.stage);
   placeFields(); applyVisibility(); renderCase();
   ["workflow","workorder","emails","resources"].forEach(function(s){$("sec-"+s).hidden=(s!==state.section);});
   ["workorder","emails"].forEach(function(s){var sec=$("sec-"+s); sec.dataset.pane=state.pane; sec.querySelectorAll(".ptoggle button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.pane===state.pane);});});
@@ -850,7 +852,7 @@ $("mailto").onclick=function(){if(!confirmIf(emailMissing()))return;var e=emailB
 $("clearForm").onclick=function(){if(!confirm("Clear all request details? Agent and team name are kept."))return;
   document.querySelectorAll("input[data-k]:not([readonly]),select[data-k],textarea[data-k]").forEach(function(e){e.value="";});
   $("xdevs").innerHTML="";$("pasteIn").value="";$("pasteMsg").textContent="";$("corp").checked=false;
-  state.ent=null;state.email="ack";state.stage=0;state.seen={};state.pDev="";state.pLoc="";renderAll();};
+  state.ent=null;state.email="ack";state.stage=0;state.maxStage=0;state.seen={};state.pDev="";state.pLoc="";renderAll();};
 
 /* ===== 12. INIT ===== */
 buildForm();
